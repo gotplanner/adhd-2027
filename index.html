@@ -1615,9 +1615,9 @@ function scapeAudio(){
 }
 
 function buildScape(id, ctx, out){
-  const oscs = [];
+  const oscs = new Set();
   const timers = [];
-  const keep = o => { oscs.push(o); return o; };
+  const keep = o => { oscs.add(o); return o; };
 
   const noiseBuf = (secs, brown) => {
     const sr = ctx.sampleRate;
@@ -1684,7 +1684,9 @@ function buildScape(id, ctx, out){
     });
     return { bus: bus, lp: lp };
   };
-  /* Soft struck tone: 20 ms attack, long exponential tail, optional shimmer. */
+  /* Soft struck tone: 20 ms attack, long exponential tail, optional shimmer.
+     One-shot voices leave the live set when they finish, so a two-hour session
+     never piles up nodes. */
   const bell = (freq, when, amp, decay, shimmer) => {
     const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = freq;
     const g = gain(0.0001);
@@ -1693,6 +1695,7 @@ function buildScape(id, ctx, out){
     g.gain.exponentialRampToValueAtTime(0.0001, when + decay);
     o.connect(g); g.connect(out);
     o.start(when); o.stop(when + decay + 0.1); keep(o);
+    o.onended = () => { oscs.delete(o); };
     if(shimmer){
       const o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = freq * 2.005;
       const g2 = gain(0.0001);
@@ -1701,6 +1704,7 @@ function buildScape(id, ctx, out){
       g2.gain.exponentialRampToValueAtTime(0.0001, when + decay * 0.45);
       o2.connect(g2); g2.connect(out);
       o2.start(when); o2.stop(when + decay * 0.5 + 0.1); keep(o2);
+      o2.onended = () => { oscs.delete(o2); };
     }
   };
 
@@ -1835,8 +1839,10 @@ function buildScape(id, ctx, out){
   return {
     stop: () => {
       timers.forEach(t => { clearInterval(t); clearTimeout(t); });
-      oscs.forEach(o => { try{ o.stop(); }catch(e){} });
-    }
+      Array.from(oscs).forEach(o => { try{ o.stop(); }catch(e){} });
+      oscs.clear();
+    },
+    voices: () => oscs.size
   };
 }
 
@@ -2629,7 +2635,8 @@ window.__focusApp = {
     volume: Math.round(scape.vol * 100),
     ctxState: scape.ctx ? scape.ctx.state : null,
     sampleRate: scape.ctx ? scape.ctx.sampleRate : null,
-    masterGain: scape.master ? Math.round(scape.master.gain.value * 1000) / 1000 : null
+    masterGain: scape.master ? Math.round(scape.master.gain.value * 1000) / 1000 : null,
+    liveVoices: scape.nodes && scape.nodes.voices ? scape.nodes.voices() : 0
   }),
   scapeLevel: () => {
     if(!scape.analyser) return { rms: 0, peak: 0 };
