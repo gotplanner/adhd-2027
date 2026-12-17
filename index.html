@@ -288,6 +288,31 @@ html[data-theme="evening"] .ring-track{stroke:#283426}
 .soft-card{background:linear-gradient(160deg,var(--clay-l) 0%, var(--surface) 65%);border-color:color-mix(in srgb,var(--clay) 32%,var(--line))}
 .soft-card .card-sub{margin-bottom:10px}
 
+/* ---------- Focus soundscapes ---------- */
+.scapes{margin-top:18px;scroll-margin-top:80px}
+.scape-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 20px}
+.scape-head h2{font-family:var(--font-display);font-weight:500;font-size:24px;letter-spacing:-.015em}
+.scape-head .card-sub{margin-top:4px;max-width:50ch}
+.scape-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.scape-controls .btn{min-width:96px;justify-content:center}
+.scape-controls .btn.is-playing{background:var(--clay);border-color:var(--clay);color:#fff}
+html[data-theme="evening"] .scape-controls .btn.is-playing{color:#22150d}
+.scape-vol{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:5px 13px 5px 12px}
+.scape-vol input{width:112px;height:18px;accent-color:var(--sage);cursor:pointer}
+.scape-vol b{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2);min-width:32px;text-align:right}
+.scape-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.scape-glabel{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 2px 8px}
+.scape-tiles{display:flex;flex-direction:column;gap:7px}
+.scape-tile{display:flex;flex-direction:column;gap:1px;text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:14px;padding:8px 12px;color:var(--ink-2);transition:all .15s}
+.scape-tile:hover{border-color:var(--line-strong);background:var(--surface)}
+.scape-tile b{font-size:13.5px;font-weight:800;color:var(--ink);letter-spacing:-.005em}
+.scape-tile small{font-size:11.5px;color:var(--muted);line-height:1.3}
+.scape-tile.is-on{border-color:var(--sage);background:var(--sage-xl);box-shadow:0 0 0 1px var(--sage) inset}
+.scape-tile.is-on b{color:var(--sage-d)}
+.scape-tile.is-on small{color:var(--ink-2)}
+html[data-theme="evening"] .scape-tile.is-on{background:var(--sage-l)}
+.scape-note{margin-top:13px;padding-top:11px;border-top:1px dashed var(--line)}
+
 /* ---------- Brain dump ---------- */
 .dump-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.75fr);gap:18px;align-items:start}
 .dump-add textarea{width:100%;border:1px solid var(--line-strong);border-radius:14px;background:var(--surface-2);padding:12px 14px;resize:vertical;min-height:74px;font-size:15px;line-height:1.45;margin-bottom:10px}
@@ -442,6 +467,7 @@ html[data-theme="evening"] .toast{background:var(--sage);color:#12200f}
   .tab-item.is-active svg{stroke-width:2.2}
   .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
   .today-grid,.focus-grid,.dump-grid,.dopa-grid,.pause-grid{grid-template-columns:minmax(0,1fr)}
+  .scape-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
   .roulette-card{position:static}
   .cal-detail{position:static}
 }
@@ -460,6 +486,12 @@ html[data-theme="evening"] .toast{background:var(--sage);color:#12200f}
   .chart-plot{height:98px}
   .cal-day{font-size:11px}
   .mood-pick .mood-btn svg{width:32px;height:32px}
+  .scape-groups{grid-template-columns:minmax(0,1fr)}
+  .scape-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .scape-controls{width:100%}
+  .scape-controls .btn{flex:0 0 auto}
+  .scape-vol{flex:1 1 auto}
+  .scape-vol input{width:100%}
   .mood-btn .mood-name{display:none}
   .mood-pick .mood-name{display:block}
 }
@@ -745,6 +777,25 @@ if ('serviceWorker' in navigator) {
             </section>
           </div>
         </div>
+
+        <section class="card scapes" id="scapeCard" aria-labelledby="scapeTitle">
+          <div class="scape-head">
+            <div>
+              <h2 id="scapeTitle">Focus soundscapes</h2>
+              <p class="card-sub">Ten quiet beds of sound, made on this device. Pick one and let it hum under the timer.</p>
+            </div>
+            <div class="scape-controls">
+              <button class="btn primary" id="btnScapePlay" type="button" aria-pressed="false" aria-controls="scapeGroups">Play</button>
+              <label class="scape-vol" for="scapeVol">
+                <span class="tiny" aria-hidden="true">Vol</span>
+                <input id="scapeVol" type="range" min="0" max="100" step="1" value="35" aria-label="Soundscape volume">
+                <b id="scapeVolLabel">35%</b>
+              </label>
+            </div>
+          </div>
+          <div class="scape-groups" id="scapeGroups" role="group" aria-label="Focus soundscapes"></div>
+          <p class="tiny scape-note">Synthesized offline ambient sounds for focus &amp; relaxation. <span id="scapeStatus" aria-live="polite">Soundscape paused</span></p>
+        </section>
       </section>
 
       <!-- ===================== BRAIN DUMP ===================== -->
@@ -1504,6 +1555,403 @@ function chime(){
   }catch(e){}
 }
 
+/* ============================================================
+   5b. Focus soundscapes — 10 synthesized ambiences (Web Audio, 100% offline)
+   Nothing is downloaded or streamed: every sound is generated on this
+   device, so there is no third-party audio and no licence to clear, and it
+   keeps working in airplane mode.
+   Everything is kept gentle on purpose: filtered, softly detuned, breathing
+   slowly in volume, and faded in / out over 0.4 s. No bare high sine tones.
+   ============================================================ */
+const SCAPE_KEY = "focus2027.scapes";
+const SCAPES = [
+  { id: "brown",    group: "Calm",       name: "Brown Noise",         note: "Deep steady hush" },
+  { id: "rain",     group: "Calm",       name: "Warm Rain",           note: "Soft rain on a window" },
+  { id: "ocean",    group: "Calm",       name: "Ocean Waves",         note: "Slow breathing surf" },
+  { id: "breeze",   group: "Calm",       name: "Forest Breeze",       note: "Leaves in light wind" },
+  { id: "pad432",   group: "Meditation", name: "432 Hz Calm Pad",     note: "Warm harmonic tone" },
+  { id: "drift528", group: "Meditation", name: "528 Hz Focus Drift",  note: "Quiet solfeggio bed" },
+  { id: "bowl639",  group: "Meditation", name: "639 Hz Singing Bowl", note: "Soft ringing bowl" },
+  { id: "chimes",   group: "Bright",     name: "Sunny Major Chimes",  note: "Bright C-major wind chimes" },
+  { id: "kalimba",  group: "Bright",     name: "Morning Kalimba",     note: "Light, cosy melody" },
+  { id: "uplift",   group: "Bright",     name: "Happy Uplift Pad",     note: "Warm major-chord glow" }
+];
+const SCAPE_GROUPS = ["Calm", "Meditation", "Bright"];
+const scape = { id: "brown", vol: 0.35, playing: false, ctx: null, master: null, analyser: null, nodes: null };
+
+function loadScapePrefs(){
+  try{
+    const raw = localStorage.getItem(SCAPE_KEY);
+    if(!raw) return;
+    const p = JSON.parse(raw);
+    if(p && SCAPES.some(s => s.id === p.id)) scape.id = p.id;
+    if(p && typeof p.vol === "number" && p.vol >= 0 && p.vol <= 1) scape.vol = p.vol;
+  }catch(e){ /* start with the defaults */ }
+}
+function saveScapePrefs(){
+  try{ localStorage.setItem(SCAPE_KEY, JSON.stringify({ id: scape.id, vol: Number(scape.vol.toFixed(3)) })); }catch(e){}
+}
+
+/* Created inside the click/tap handler — mobile Safari will not start audio otherwise. */
+function scapeAudio(){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return null;
+  if(!scape.ctx){
+    try{
+      scape.ctx = new AC();
+      scape.master = scape.ctx.createGain();
+      scape.master.gain.value = 0.0001;
+      scape.analyser = scape.ctx.createAnalyser();
+      scape.analyser.fftSize = 2048;
+      scape.master.connect(scape.analyser);
+      scape.analyser.connect(scape.ctx.destination);
+    }catch(e){ scape.ctx = null; return null; }
+  }
+  if(scape.ctx.state === "suspended"){
+    const p = scape.ctx.resume();
+    if(p && p.catch) p.catch(() => {});
+  }
+  return scape.ctx;
+}
+
+function buildScape(id, ctx, out){
+  const oscs = [];
+  const timers = [];
+  const keep = o => { oscs.push(o); return o; };
+
+  const noiseBuf = (secs, brown) => {
+    const sr = ctx.sampleRate;
+    const fade = Math.floor(sr * 0.5);
+    const n = Math.floor(sr * secs);
+    const raw = new Float32Array(n + fade);
+    if(brown){
+      let last = 0;
+      for(let i = 0; i < raw.length; i++){
+        const w = Math.random() * 2 - 1;
+        last = (last + 0.02 * w) / 1.02;
+        raw[i] = last * 3.4;
+      }
+    }else{
+      for(let i = 0; i < raw.length; i++) raw[i] = Math.random() * 2 - 1;
+    }
+    const buf = ctx.createBuffer(1, n, sr);
+    const d = buf.getChannelData(0);
+    for(let i = 0; i < n; i++){
+      if(i < fade){ const t = i / fade; d[i] = raw[i] * t + raw[n + i] * (1 - t); }
+      else d[i] = raw[i];
+    }
+    return buf;
+  };
+  const filt = (type, freq, q) => {
+    const f = ctx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq;
+    if(typeof q === "number") f.Q.value = q;
+    return f;
+  };
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const loopNoise = (secs, brown) => {
+    const s = ctx.createBufferSource();
+    s.buffer = noiseBuf(secs, brown);
+    s.loop = true;
+    s.start();
+    return keep(s);
+  };
+  const lfo = (freq, depth, param, base) => {
+    const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = freq;
+    const g = gain(depth);
+    o.connect(g); g.connect(param);
+    if(typeof base === "number") param.value = base;
+    o.start();
+    return keep(o);
+  };
+  /* A chord bed: every note is two oscillators detuned a few cents apart,
+     so the tone breathes instead of cutting. */
+  const pad = (voices, cutoff) => {
+    const bus = gain(1);
+    const lp = filt("lowpass", cutoff || 1500, 0.4);
+    bus.connect(lp); lp.connect(out);
+    voices.forEach(v => {
+      const f = v[0], a = v[1], type = v[2] || "sine";
+      [-4, 4].forEach(det => {
+        const o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.value = f;
+        o.detune.value = det;
+        const g = gain(a / 2);
+        o.connect(g); g.connect(bus);
+        o.start(); keep(o);
+      });
+    });
+    return { bus: bus, lp: lp };
+  };
+  /* Soft struck tone: 20 ms attack, long exponential tail, optional shimmer. */
+  const bell = (freq, when, amp, decay, shimmer) => {
+    const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = freq;
+    const g = gain(0.0001);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.linearRampToValueAtTime(amp, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+    o.connect(g); g.connect(out);
+    o.start(when); o.stop(when + decay + 0.1); keep(o);
+    if(shimmer){
+      const o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = freq * 2.005;
+      const g2 = gain(0.0001);
+      g2.gain.setValueAtTime(0.0001, when);
+      g2.gain.linearRampToValueAtTime(amp * shimmer, when + 0.025);
+      g2.gain.exponentialRampToValueAtTime(0.0001, when + decay * 0.45);
+      o2.connect(g2); g2.connect(out);
+      o2.start(when); o2.stop(when + decay * 0.5 + 0.1); keep(o2);
+    }
+  };
+
+  switch(id){
+    case "brown": {
+      const src = loopNoise(7, true);
+      const lp = filt("lowpass", 470, 0.35);
+      const hp = filt("highpass", 32, 0.6);
+      const g = gain(0.5);
+      src.connect(lp); lp.connect(hp); hp.connect(g); g.connect(out);
+      break;
+    }
+    case "rain": {
+      const hiss = loopNoise(6, false);
+      const hp = filt("highpass", 420, 0.7);
+      const lp = filt("lowpass", 2900, 0.5);
+      const hg = gain(0.11);
+      hiss.connect(hp); hp.connect(lp); lp.connect(hg); hg.connect(out);
+      lfo(0.045, 650, lp.frequency, 2500);
+      const body = loopNoise(7, true);
+      const blp = filt("lowpass", 760, 0.4);
+      const bg = gain(0.22);
+      body.connect(blp); blp.connect(bg); bg.connect(out);
+      lfo(0.035, 0.05, bg.gain, 0.22);
+      break;
+    }
+    case "ocean": {
+      const surf = loopNoise(8, true);
+      const lp = filt("lowpass", 700, 0.5);
+      const g = gain(0.3);
+      surf.connect(lp); lp.connect(g); g.connect(out);
+      lfo(0.08, 0.22, g.gain, 0.3);
+      lfo(0.08, 420, lp.frequency, 700);
+      const foam = loopNoise(6, false);
+      const fhp = filt("highpass", 1500, 0.5);
+      const flp = filt("lowpass", 5200, 0.4);
+      const fg = gain(0.018);
+      foam.connect(fhp); fhp.connect(flp); flp.connect(fg); fg.connect(out);
+      lfo(0.08, 0.016, fg.gain, 0.02);
+      break;
+    }
+    case "breeze": {
+      const air = loopNoise(6, false);
+      const bp = filt("bandpass", 780, 0.7);
+      const lp = filt("lowpass", 2400, 0.5);
+      const g = gain(0.24);
+      air.connect(bp); bp.connect(lp); lp.connect(g); g.connect(out);
+      lfo(0.065, 380, bp.frequency, 800);
+      lfo(0.045, 0.07, g.gain, 0.24);
+      const leaves = loopNoise(5, false);
+      const lbp = filt("bandpass", 3200, 1.3);
+      const lg = gain(0.018);
+      leaves.connect(lbp); lbp.connect(lg); lg.connect(out);
+      lfo(0.1, 900, lbp.frequency, 3200);
+      break;
+    }
+    case "pad432": {
+      const bed = pad([[216, 0.098], [432, 0.14], [648, 0.042], [864, 0.015, "triangle"]], 1500);
+      lfo(0.028, 0.09, bed.bus.gain, 0.92);
+      break;
+    }
+    case "drift528": {
+      const bed = pad([[264, 0.068], [528, 0.128], [792, 0.041], [1056, 0.0135]], 1800);
+      lfo(0.038, 0.1, bed.bus.gain, 0.9);
+      const float = ctx.createOscillator(); float.type = "sine"; float.frequency.value = 1584;
+      const fg = gain(0.006);
+      float.connect(fg); fg.connect(out); float.start(); keep(float);
+      lfo(0.021, 0.004, fg.gain, 0.006);
+      break;
+    }
+    case "bowl639": {
+      const bed = pad([[319.5, 0.042], [639, 0.054]], 1200);
+      lfo(0.03, 0.02, bed.bus.gain, 0.85);
+      const strike = () => {
+        const when = ctx.currentTime + 0.06;
+        [[639, 0.12, 8.5], [958.5, 0.028, 6], [1763.6, 0.036, 4.5], [3450.6, 0.011, 2.4]].forEach(p => bell(p[0], when, p[1], p[2], 0));
+      };
+      strike();
+      timers.push(setInterval(strike, 12000));
+      break;
+    }
+    case "chimes": {
+      const bed = pad([[130.81, 0.055], [196.0, 0.038], [329.63, 0.02]], 1100);
+      lfo(0.026, 0.024, bed.bus.gain, 0.9);
+      const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
+      const burst = () => {
+        const when = ctx.currentTime + 0.08;
+        const n = 1 + Math.floor(Math.random() * 3);
+        for(let i = 0; i < n; i++){
+          const f = notes[Math.floor(Math.random() * notes.length)];
+          bell(f, when + i * (0.1 + Math.random() * 0.18), 0.07 + Math.random() * 0.05, 3.2, 0.14);
+        }
+        timers.push(setTimeout(burst, 1500 + Math.random() * 2600));
+      };
+      burst();
+      break;
+    }
+    case "kalimba": {
+      const N = { A2: "110", C3: "130.81", G3: "196.00", C5: "523.25", D5: "587.33", E5: "659.25", G5: "783.99", A5: "880.00", C6: "1046.50" };
+      const freq = {};
+      Object.keys(N).forEach(k => { freq[k] = parseFloat(N[k]); });
+      const melody = ["C5","E5","G5","E5","A5","G5","E5","D5","C5","D5","E5","G5","A5","G5","E5","D5"];
+      const bassLine = { 0: "C3", 6: "G3", 8: "A2", 14: "G3" };
+      pad([[261.63, 0.02], [392.0, 0.014]], 1400);
+      let step = 0;
+      const play = () => {
+        const when = ctx.currentTime + 0.07;
+        bell(freq[melody[step % melody.length]], when, 0.085, 1.4, 0.22);
+        const b = bassLine[step % 16];
+        if(b) bell(freq[b], when, 0.055, 2.1, 0);
+        step++;
+      };
+      play();
+      timers.push(setInterval(play, 300));
+      break;
+    }
+    case "uplift": {
+      const bed = pad([[130.81, 0.09], [164.81, 0.06], [196.0, 0.055], [246.94, 0.042], [293.66, 0.03], [392.0, 0.018]], 1700);
+      lfo(0.055, 0.09, bed.bus.gain, 0.9);
+      const spark = ctx.createOscillator(); spark.type = "sine"; spark.frequency.value = 659.25;
+      const sg = gain(0.012);
+      spark.connect(sg); sg.connect(out); spark.start(); keep(spark);
+      lfo(0.17, 0.01, sg.gain, 0.012);
+      const spark2 = ctx.createOscillator(); spark2.type = "sine"; spark2.frequency.value = 987.77;
+      const sg2 = gain(0.006);
+      spark2.connect(sg2); sg2.connect(out); spark2.start(); keep(spark2);
+      lfo(0.13, 0.005, sg2.gain, 0.006);
+      break;
+    }
+  }
+
+  return {
+    stop: () => {
+      timers.forEach(t => { clearInterval(t); clearTimeout(t); });
+      oscs.forEach(o => { try{ o.stop(); }catch(e){} });
+    }
+  };
+}
+
+function renderScapeUI(){
+  $$("#scapeGroups .scape-tile").forEach(b => {
+    const on = b.dataset.scape === scape.id;
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const btn = $("#btnScapePlay");
+  if(btn){
+    btn.textContent = scape.playing ? "Pause" : "Play sound";
+    btn.classList.toggle("is-playing", scape.playing);
+    btn.setAttribute("aria-pressed", scape.playing ? "true" : "false");
+  }
+  const sl = $("#scapeVol");
+  if(sl && String(Math.round(scape.vol * 100)) !== sl.value) sl.value = String(Math.round(scape.vol * 100));
+  const lbl = $("#scapeVolLabel");
+  if(lbl) lbl.textContent = Math.round(scape.vol * 100) + "%";
+  const st = $("#scapeStatus");
+  if(st){
+    const def = SCAPES.find(s => s.id === scape.id);
+    st.textContent = scape.playing && def ? "Playing " + def.name + "." : "Soundscape paused.";
+  }
+  const card = $("#scapeCard");
+  if(card) card.classList.toggle("is-playing", scape.playing);
+}
+
+function buildScapeTiles(){
+  const wrap = $("#scapeGroups");
+  if(!wrap) return;
+  let h = "";
+  SCAPE_GROUPS.forEach(grp => {
+    h += '<div class="scape-group"><h3 class="scape-glabel">' + esc(grp) + '</h3><div class="scape-tiles">';
+    SCAPES.filter(s => s.group === grp).forEach(s => {
+      h += '<button class="scape-tile" type="button" data-scape="' + esc(s.id) + '" aria-pressed="false">' +
+           '<b>' + esc(s.name) + '</b><small>' + esc(s.note) + '</small></button>';
+    });
+    h += '</div></div>';
+  });
+  wrap.innerHTML = h;
+}
+
+function scapeStop(fade){
+  const f = typeof fade === "number" ? fade : 0.4;
+  const ctx = scape.ctx, nodes = scape.nodes;
+  scape.nodes = null;
+  scape.playing = false;
+  if(ctx && scape.master){
+    const now = ctx.currentTime;
+    scape.master.gain.cancelScheduledValues(now);
+    scape.master.gain.setValueAtTime(Math.max(scape.master.gain.value, 0.0001), now);
+    scape.master.gain.linearRampToValueAtTime(0.0001, now + f);
+  }
+  if(nodes) setTimeout(() => { try{ nodes.stop(); }catch(e){} }, Math.round(f * 1000) + 80);
+}
+
+function scapeStart(id){
+  const ctx = scapeAudio();
+  if(!ctx){ toast("This browser cannot play the soundscapes. The timer still works."); return; }
+  if(id && SCAPES.some(s => s.id === id)) scape.id = id;
+  scapeStop(0.3);
+  const def = SCAPES.find(s => s.id === scape.id) || SCAPES[0];
+  try{
+    scape.nodes = buildScape(def.id, ctx, scape.master);
+  }catch(e){
+    scape.nodes = null; scape.playing = false; renderScapeUI();
+    toast("That sound could not start — try another one.");
+    return;
+  }
+  const now = ctx.currentTime;
+  scape.master.gain.cancelScheduledValues(now);
+  scape.master.gain.setValueAtTime(Math.max(scape.master.gain.value, 0.0001), now);
+  scape.master.gain.linearRampToValueAtTime(Math.max(scape.vol, 0.0001), now + 0.4);
+  scape.playing = true;
+  saveScapePrefs();
+  renderScapeUI();
+}
+
+function scapeSelect(id){
+  if(!SCAPES.some(s => s.id === id)) return;
+  scape.id = id;
+  if(scape.playing) scapeStart(id);
+  else { saveScapePrefs(); renderScapeUI(); }
+}
+
+function scapeSetVolume(v){
+  scape.vol = Math.max(0, Math.min(1, v));
+  if(scape.ctx && scape.master && scape.playing){
+    const now = scape.ctx.currentTime;
+    scape.master.gain.cancelScheduledValues(now);
+    scape.master.gain.setValueAtTime(Math.max(scape.master.gain.value, 0.0001), now);
+    scape.master.gain.linearRampToValueAtTime(Math.max(scape.vol, 0.0001), now + 0.12);
+  }
+  saveScapePrefs();
+  renderScapeUI();
+}
+
+function wireScapes(){
+  buildScapeTiles();
+  renderScapeUI();
+  const grid = $("#scapeGroups");
+  if(grid) grid.addEventListener("click", e => {
+    const b = e.target.closest("[data-scape]"); if(!b) return;
+    scapeSelect(b.dataset.scape);
+  });
+  const btn = $("#btnScapePlay");
+  if(btn) btn.addEventListener("click", () => {
+    if(scape.playing){ scapeStop(0.4); renderScapeUI(); }
+    else scapeStart(scape.id);
+  });
+  const sl = $("#scapeVol");
+  if(sl) sl.addEventListener("input", () => scapeSetVolume(Number(sl.value) / 100));
+}
+
 function renderFocus(){
   const d = day(activeDate);
   const fi = $("#focusTaskInput");
@@ -2143,8 +2591,10 @@ function wire(){
 function boot(){
   loadState();
   applySettings();
+  loadScapePrefs();
   day(activeDate);
   wire();
+  wireScapes();
   renderToday();
   renderSideOne();
   updateDumpBadge();
@@ -2171,6 +2621,27 @@ window.__focusApp = {
     clearInterval(timer.handle); timer.running = false; timer.mode = "focus";
     timer.mins = mins; timer.total = mins * 60; timer.left = Math.max(0, Math.min(leftSec, mins * 60)); timer.counted = false;
     updateTimerUI();
+  },
+  scapes: () => ({
+    list: SCAPES.map(s => ({ id: s.id, name: s.name, group: s.group })),
+    selected: scape.id,
+    playing: scape.playing,
+    volume: Math.round(scape.vol * 100),
+    ctxState: scape.ctx ? scape.ctx.state : null,
+    sampleRate: scape.ctx ? scape.ctx.sampleRate : null,
+    masterGain: scape.master ? Math.round(scape.master.gain.value * 1000) / 1000 : null
+  }),
+  scapeLevel: () => {
+    if(!scape.analyser) return { rms: 0, peak: 0 };
+    const buf = new Float32Array(scape.analyser.fftSize);
+    scape.analyser.getFloatTimeDomainData(buf);
+    let sum = 0, peak = 0;
+    for(let i = 0; i < buf.length; i++){
+      const v = buf[i];
+      sum += v * v;
+      if(Math.abs(v) > peak) peak = Math.abs(v);
+    }
+    return { rms: Math.round(Math.sqrt(sum / buf.length) * 10000) / 10000, peak: Math.round(peak * 1000) / 1000 };
   }
 };
 })();

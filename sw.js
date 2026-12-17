@@ -1,6 +1,6 @@
 /* GotPlanner · 2027 ADHD Focus Planner — offline service worker
    Cache-first app shell, so the planner opens with no connection. */
-const CACHE = 'gotplanner-adhd-2027-v1';
+const CACHE = 'gotplanner-adhd-2027-v2';
 const SHELL = [
   './',
   './index.html',
